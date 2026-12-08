@@ -1,7 +1,6 @@
 # Stèles noires
 
-Petit action-RPG jouable dans le navigateur (téléphone, tablette, PC).
+Petit action-RPG 3D jouable dans le navigateur (PC, tablette, téléphone).
 
-- `index.html` : le jeu complet (version 2D, prototype v0.1)
-
-Pour jouer en local : ouvrir `index.html` dans un navigateur.
+Ouvrir `index.html` via un serveur web (GitHub Pages par exemple). Les modèles 3D sont dans `models/`.
+Modèles : Quaternius (CC0).
