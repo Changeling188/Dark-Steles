@@ -676,7 +676,7 @@ function newStele(){for(let k=0;k<60;k++){const a=R()*TAU,d=VR+8+R()*(WR-VR-12),
 await ensureMap(P.map);
 function hookStele(){if(P.map!==0||P.lv>2||P.kills>4||P.q.i>0||S.some(s=>s.hook))return;const x=5,z=17,v=buildStele();v.g.position.set(x,hgt(x,z)-.1,z);v.g.scale.setScalar(.85);S.push({st:1,x,z,r:1.1,h:3.6,t:0,hp:320,mhp:320,q:0,hit:0,v,hook:1})}
 hookStele();for(let i=0;i<3;i++)newStele();
-const MAXM=42;
+let MAXM=42;
 function natural(){const cnt=[0,0,0,0];for(const m of M)if(!m.dead&&!m.boss)cnt[m.t]++;const mn=Math.min(...cnt),opts=[0,1,2,3].filter(i=>cnt[i]===mn),t=opts[Math.floor(R()*opts.length)],lo=VR+2+12*t,hi=t<3?VR+12*(t+1):WR-2;for(let k=0;k<20;k++){const a=R()*TAU,d=lo+R()*(hi-lo),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-P.x,z-P.z)<16)continue;spawnMob(x,z,t,0,R()<.05);return}}
 for(let i=0;i<MAXM;i++)natural();
 
@@ -1056,7 +1056,7 @@ function render(TM,dt){try{if(AMB.off){AMB.pts&&(AMB.pts.visible=false)}else AMB
   else if(rageOn){rageOn=0;if(!hero.fl)for(const m of hero.mats)if(m.emissive)m.emissive.setScalar(0)}}
  // mobs
  for(const m of M){const d=Math.hypot(m.x-P.x,m.z-P.z),vis=d<52;m.g.visible=vis;if(!vis)continue;const sc=Math.min(1,.25+(m.age||0)/.45*.75)*(m.elite?1.25:1);m.g.scale.setScalar(sc);if(m.halo)m.halo.rotation.z+=dt*1.5;m.g.position.set(m.x,hgt(m.x,m.z)+(m.fly&&!(m.dead&&m.dt<1.6)?.9+Math.sin(TM*2.2+m.wa)*.15:0)+(m.dead&&m.dt<.8?-(.8-m.dt)*1.6:0),m.z);
-  let df=m.f-m.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.g.rotation.y+=df*Math.min(1,dt*10);flash(m,m.hit>0);m.mixer.update(dt)}
+  let df=m.f-m.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.g.rotation.y+=df*Math.min(1,dt*10);flash(m,m.hit>0);if(m.g.visible){const far=Math.abs(m.x-P.x)+Math.abs(m.z-P.z)>34||PERF>=3;m.ad=(m.ad||0)+dt;if(!far||(FR&1)===(m.wa>3?1:0)){m.mixer.update(m.ad);m.ad=0}}}
  // steles pulse
  const gp=.5+.5*Math.sin(TM*3);runeMat.color.setRGB(1,.15+gp*.25,.08);glowMat.opacity=.18+gp*.22;
  circMat.opacity=.55+gp*.35;
@@ -1149,7 +1149,7 @@ function drawLogo(x,cx,cy,size,tag){x.save();x.textAlign='center';x.textBaseline
  if(tag){x.font='700 '+Math.round(size*.28)+'px Cinzel,serif';x.fillStyle='#f3e9d2';x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=size*.15;x.fillText(EN?'Shatter the cursed stones':'Brise les stèles maudites',cx,cy+size*.78)}x.restore()}
 function setRes(w,h){W=w;H=h;ren.setPixelRatio(1);ren.setSize(w,h,false);if(CMP)CMP.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();oc.width=w;oc.height=h;ox.setTransform(1,0,0,1,0,0)}
 function fitCss(w,h){const k=Math.min(innerWidth/w,innerHeight/h),cw=w*k,ch=h*k;for(const c of [cv,oc])c.style.cssText='position:fixed;left:'+((innerWidth-cw)/2)+'px;top:'+((innerHeight-ch)/2)+'px;width:'+cw+'px;height:'+ch+'px'}
-function restoreRes(){for(const c of [cv,oc])c.style.cssText='';ren.setPixelRatio([DPR,Math.min(DPR,1.15),1,.85,.7][PERF]);rs();if(CMP)CMP.setSize(W,H)}
+function restoreRes(){for(const c of [cv,oc])c.style.cssText='';ren.setPixelRatio([DPR,Math.min(DPR,1.15),1,.85,.7,.55][PERF]);rs();if(CMP)CMP.setSize(W,H)}
 async function shot(w,h,hero2){setRes(w,h);render(performance.now()/1000,0);if(hero2){const ph=hgt(P.x,P.z),a=P.dir+.55,d=w>h?5.2:4.6;cam.position.set(P.x+Math.sin(a)*d,ph+1.9,P.z+Math.cos(a)*d);
   const side=w>h?1.1:0;cam.lookAt(P.x-Math.cos(a)*side,ph+1.25,P.z+Math.sin(a)*side)}draw();
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(cv,0,0,w,h);
@@ -1168,11 +1168,11 @@ function startRec(w,h,sec){const mt=['video/mp4;codecs=avc1.640028','video/mp4',
  $('cap').hidden=true;$('recl').hidden=false;run=true;P.iv=sec+1;mr.start(500)}
 $('capvl').onclick=()=>startRec(1920,1080,20);$('capvp').onclick=()=>startRec(1080,1620,20);
 // ---- automatic performance: if the device can't keep ~40 fps, lower resolution, then shadows, then grass/particles
-let PERF=0,pfN=0,pfT=0,pfWait=4,pfBad=0;try{PERF=Math.min(4,+localStorage.getItem('steles_perf')||0)}catch(e){}
-function applyPerf(){const pr=[DPR,Math.min(DPR,1.15),1,.85,.7][PERF];ren.setPixelRatio(pr);rs();if(typeof CMP!=='undefined'&&CMP)CMP.setSize(W,H);
+let PERF=0,pfN=0,pfT=0,pfWait=3,pfBad=0;try{const v=localStorage.getItem('steles_perf');if(v!=null)PERF=Math.min(5,+v||0);else if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)>=700)PERF=2}catch(e){}
+function applyPerf(){const pr=[DPR,Math.min(DPR,1.15),1,.85,.7,.55][PERF];MAXM=[42,42,38,32,26,22][PERF];if(PERF>=4){scene.fog.near=18;scene.fog.far=46;cam.far=52;cam.updateProjectionMatrix()}ren.setPixelRatio(pr);rs();if(typeof CMP!=='undefined'&&CMP)CMP.setSize(W,H);
  sun.castShadow=PERF<2;for(const im of SMALL)im.visible=PERF<3;try{AMB&&(AMB.off=PERF>=3)}catch(e){}if(PERF>=2&&HQ)setHQ(false);try{localStorage.setItem('steles_perf',PERF)}catch(e){}}
-function perfTick(dt){if(!run||document.hidden||REC||PERF>=4)return;pfWait-=dt;if(pfWait>0)return;if(dt>.2)return;pfN++;pfT+=dt;if(pfT<2.5)return;const fps=pfN/pfT;pfN=0;pfT=0;if(fps<40){if(++pfBad>=2){pfBad=0;PERF++;applyPerf();pfWait=3}}else pfBad=0}
-function loop(t){requestAnimationFrame(loop);const rdt=(t-last)/1000,dt=Math.min(.05,rdt);last=t;try{if(rdt>0&&rdt<1)perfTick(rdt);let ud=dt;if(HS>0){HS-=dt;ud=dt*.1}if(run)upd(ud);render(t/1000,run?ud:dt*.5);if(REC)REC.frame();if(!tipEl.hidden&&$('inv').hidden)tipEl.hidden=true;if(CG.ok){const pl=run&&!document.hidden&&!CG.busy;if(pl!==CG.playing){CG.playing=pl;try{pl?CG.sdk.game.gameplayStart():CG.sdk.game.gameplayStop()}catch(x){}}}}catch(e){showErr(e)}}
+function perfTick(dt){if(!run||document.hidden||REC||PERF>=5)return;pfWait-=dt;if(pfWait>0)return;pfN++;pfT+=Math.min(dt,.5);if(pfT<2)return;const fps=pfN/pfT;pfN=0;pfT=0;if(fps<22){PERF=Math.min(5,PERF+2);pfBad=0;applyPerf();pfWait=2}else if(fps<40){if(++pfBad>=2){pfBad=0;PERF++;applyPerf();pfWait=2}}else pfBad=0}
+let FR=0;function loop(t){requestAnimationFrame(loop);FR++;const rdt=(t-last)/1000,dt=Math.min(.05,rdt);last=t;try{if(rdt>0&&rdt<1)perfTick(rdt);let ud=dt;if(HS>0){HS-=dt;ud=dt*.1}if(run)upd(ud);render(t/1000,run?ud:dt*.5);if(REC)REC.frame();if(!tipEl.hidden&&$('inv').hidden)tipEl.hidden=true;if(CG.ok){const pl=run&&!document.hidden&&!CG.busy;if(pl!==CG.playing){CG.playing=pl;try{pl?CG.sdk.game.gameplayStart():CG.sdk.game.gameplayStop()}catch(x){}}}}catch(e){showErr(e)}}
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 }
